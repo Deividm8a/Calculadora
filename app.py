@@ -1,5 +1,7 @@
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
+from simplex import simplex
+from dos_fases import dos_fases
 import io
 import base64
 import matplotlib
@@ -134,6 +136,21 @@ def resolver_simplex_route():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
+@app.post("/resolver_dosfases")
+def resolver_dosfases_route():
+    datos = request.json
+    coef = datos.get("coef_obj", [])
+    restricciones = datos.get("restricciones", [])
+    tipo = datos.get("tipo", "min")  # "min" o "max"
+
+    if not coef or not restricciones:
+        return jsonify({"error": "Debe indicar coeficientes y al menos una restricción."}), 400
+
+    try:
+        resultado = dos_fases(coef, restricciones, tipo=tipo)
+        return jsonify(to_serializable(resultado))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
 # ============================
 # SERVIR FRONTEND

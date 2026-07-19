@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
     <!-- RUTA RELATIVA CORRECTA: index.html ya está dentro de frontend -->
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <div class="retro-frame">
         <div class="header-row">
@@ -19,9 +21,10 @@
         <section class="card">
             <h2>Seleccionar método</h2>
             <div class="metodos-row">
-                <button id="btn-grafico" class="metodo-btn" onclick="seleccionarMetodo('grafico')">Método Gráfico</button>
+                <button id="btn-grafico" class="metodo-btn" onclick="seleccionarMetodo('grafico')">Método
+                    Gráfico</button>
                 <button id="btn-simplex" class="metodo-btn" onclick="seleccionarMetodo('simplex')">Simplex</button>
-                <button id="btn-dosfases" class="metodo-btn" disabled>Dos Fases</button>
+                <button id="btn-dosfases" class="metodo-btn" onclick="seleccionarMetodo('dosfases')">Dos Fases</button>
             </div>
         </section>
 
@@ -37,4 +40,5 @@
     <!-- RUTA RELATIVA CORRECTA -->
     <script src="app.js"></script>
 </body>
+
 </html>
