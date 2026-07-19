@@ -805,7 +805,7 @@ async function resolverDosFases() {
 function mostrarTablaDosFases(data) {
     let html = `<h3>Tipo de solución: ${data.tipo_solucion}</h3>`;
 
-    const renderFase = (titulo, iteraciones, pivotes, bases, colNames) => {
+    const renderFase = (titulo, iteraciones, pivotes, bases, colNames, filasObjetivo, etiquetaObjetivo) => {
         if (!iteraciones || iteraciones.length === 0) return "";
         let h = `<h3>${titulo}</h3>`;
         iteraciones.forEach((it, idx) => {
@@ -826,6 +826,18 @@ function mostrarTablaDosFases(data) {
                 });
                 h += "</tr>";
             });
+
+            // Fila del objetivo (W en Fase 1, Z en Fase 2)
+            const filaObj = (filasObjetivo && filasObjetivo[idx]) || null;
+            if (filaObj) {
+                h += `<tr class="fila-objetivo"><td><strong>${etiquetaObjetivo}</strong></td>`;
+                filaObj.forEach(v => {
+                    const cellText = (typeof v === "number") ? decimalAFraccion(v) : v;
+                    h += `<td><strong>${cellText}</strong></td>`;
+                });
+                h += "</tr>";
+            }
+
             h += "</table><br>";
         });
         return h;
@@ -834,7 +846,8 @@ function mostrarTablaDosFases(data) {
     if (data.tiene_fase1) {
         html += `<p><strong>Valor óptimo de W (Fase 1):</strong> ${decimalAFraccion(data.w_optimo)}</p>`;
         html += renderFase("Fase 1: Eliminar variables artificiales",
-            data.fase1_iteraciones, data.fase1_pivotes, data.fase1_bases, data.column_names_fase1);
+            data.fase1_iteraciones, data.fase1_pivotes, data.fase1_bases, data.column_names_fase1,
+            data.fase1_filas_objetivo, "W");
     } else {
         html += `<p>No se requirieron variables artificiales (todas las restricciones son ≤).</p>`;
     }
@@ -846,7 +859,8 @@ function mostrarTablaDosFases(data) {
     }
 
     html += renderFase("Fase 2: Resolver el problema original",
-        data.fase2_iteraciones, data.fase2_pivotes, data.fase2_bases, data.column_names_fase2);
+        data.fase2_iteraciones, data.fase2_pivotes, data.fase2_bases, data.column_names_fase2,
+        data.fase2_filas_objetivo, "Z");
 
     if (data.optimo) {
         html += `

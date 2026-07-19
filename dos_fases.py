@@ -112,6 +112,7 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
     def correr_simplex(tableau, obj_row, basis_, nombres_):
         """Itera el método Simplex (convención de minimización) sobre un tableau."""
         iteraciones = [tableau.copy()]
+        filas_objetivo = [obj_row.copy()]          # <-- NUEVO
         bases_iter = [[nombres_[b] for b in basis_]]
         pivotes = []
         no_acotada = False
@@ -122,7 +123,7 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
             if np.all(cand >= -tol):
                 break  # óptimo alcanzado
 
-            col = int(np.argmin(cand))  # variable entrante: costo reducido más negativo
+            col = int(np.argmin(cand))
 
             ratios = []
             for i in range(m):
@@ -133,7 +134,7 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
                 no_acotada = True
                 break
 
-            row = int(np.argmin(ratios))  # variable saliente: razón mínima
+            row = int(np.argmin(ratios))
             pivotes.append((row, col))
 
             piv = tableau[row, col]
@@ -145,9 +146,10 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
 
             basis_[row] = col
             iteraciones.append(tableau.copy())
+            filas_objetivo.append(obj_row.copy())   # <-- NUEVO
             bases_iter.append([nombres_[b] for b in basis_])
 
-        return iteraciones, bases_iter, pivotes, no_acotada
+        return iteraciones, filas_objetivo, bases_iter, pivotes, no_acotada
 
     tableau = np.hstack([A, b_vec.reshape(-1, 1)])
 
@@ -157,7 +159,9 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
         "column_names_fase1": nombres + ["b"],
         "column_names_fase2": None,
         "fase1_iteraciones": [], "fase1_pivotes": [], "fase1_bases": [],
+        "fase1_filas_objetivo": [],                                        # <-- NUEVO
         "fase2_iteraciones": [], "fase2_pivotes": [], "fase2_bases": [],
+        "fase2_filas_objetivo": [],                                        # <-- NUEVO
         "w_optimo": 0.0,
         "infactible": False,
         "no_acotada": False,
@@ -173,11 +177,12 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
     # ============================
     if tiene_fase1:
         obj_row1 = obj_row_inicial(cost1, tableau, basis)
-        it1, bs1, pv1, _ = correr_simplex(tableau, obj_row1, basis, nombres)
-        w_optimo = float(-obj_row1[-1])
+        it1, of1, bs1, pv1, _ = correr_simplex(tableau, obj_row1, basis, nombres)
+        w_optimo = float(-obj_row1[-1])          
 
         resultado.update({
             "fase1_iteraciones": it1,
+            "fase1_filas_objetivo": of1,
             "fase1_pivotes": pv1,
             "fase1_bases": bs1,
             "w_optimo": w_optimo
@@ -217,10 +222,11 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
     # ============================
     resultado["column_names_fase2"] = nombres2 + ["b"]
     obj_row2 = obj_row_inicial(cost2b, tableau2, basis)
-    it2, bs2, pv2, no_acot = correr_simplex(tableau2, obj_row2, basis, nombres2)
+    it2, of2, bs2, pv2, no_acot = correr_simplex(tableau2, obj_row2, basis, nombres2)   
 
     resultado.update({
         "fase2_iteraciones": it2,
+        "fase2_filas_objetivo": of2,      
         "fase2_pivotes": pv2,
         "fase2_bases": bs2,
         "no_acotada": no_acot
