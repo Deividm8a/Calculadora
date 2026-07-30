@@ -38,18 +38,25 @@ def expandir_problema(coef_obj, restricciones, permitir_neg):
     return np.array(A_exp, dtype=float), np.array(b, dtype=float), np.array(c_exp, dtype=float)
 
 
-def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
-
-    # Validaciones básicas
+def simplex(coef_obj, restricciones, permitir_neg, tipo="max", tol=1e-9, max_iters=5000):
+    """
+    Resuelve un problema de Programación Lineal con el método Simplex.
+    
+    Parámetros:
+    - coef_obj: lista de coeficientes de la función objetivo
+    - restricciones: lista de restricciones [a1, a2, ..., signo, b]
+    - permitir_neg: lista de booleanos indicando si la variable puede ser negativa
+    - tipo: "max" o "min" (por defecto "max")
+    - tol: tolerancia para valores cercanos a cero
+    - max_iters: máximo de iteraciones
+    """
     if len(coef_obj) != len(permitir_neg):
         raise ValueError("La longitud de coef_obj y permitir_neg debe coincidir.")
 
-    # Expandir problema (variables negativas -> dos columnas)
     A, b, c = expandir_problema(coef_obj, restricciones, permitir_neg)
 
-    m, n_exp = A.shape  # m restricciones, n_exp columnas expandidas
+    m, n_exp = A.shape
 
-    # Construir nombres de columnas (variables expandidas)
     col_names = []
     for i, neg in enumerate(permitir_neg, start=1):
         if neg:
@@ -57,13 +64,10 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             col_names.append(f"X{i}⁻")
         else:
             col_names.append(f"X{i}")
-    # variables de holgura s1..sm
     for j in range(1, m + 1):
         col_names.append(f"s{j}")
-    # RHS
     col_names.append("b")
 
-    # Comprobación rápida de factibilidad inicial: si algún b < 0, sin Fase I no lo manejamos
     infactible = False
     if np.any(b < -tol):
         infactible = True
@@ -81,40 +85,34 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             "ciclica": False
         }
 
-    # Construir tableau inicial: [A | I | b]
     I = np.eye(m)
     tableau = np.hstack([A, I, b.reshape(-1, 1)])
 
-    # fila z (última fila): [-c | 0..0 | 0]
+    # Si es minimización, convertimos a maximización (multiplicamos por -1)
+    if tipo == "min":
+        c = -c
+
     z_row = np.hstack([-c, np.zeros(m + 1)])
     tableau = np.vstack([tableau, z_row])
 
     iteraciones = []
     pivotes = []
-
-    # Guardar la primera iteración (estado inicial)
     iteraciones.append(tableau.copy())
 
-    # Variables para detecciones
     no_acotada = False
     ciclica = False
 
-    # Simplex iterativo (maximización)
     while True:
-        # límite de iteraciones para evitar ciclaje infinito
         if len(iteraciones) > max_iters:
             ciclica = True
             break
 
         last_row = tableau[-1, :-1]
-        # criterio de optimalidad: todos >= 0
         if np.all(last_row >= -tol):
             break
 
-        # columna entrante: más negativo en la fila z
         col = int(np.argmin(last_row))
 
-        # razón mínima (RHS / coef en columna)
         ratios = []
         for i in range(m):
             coef = tableau[i, col]
@@ -124,14 +122,12 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
                 ratios.append(np.inf)
 
         if all(r == np.inf for r in ratios):
-            # problema no acotado (no hay razón finita)
             no_acotada = True
             break
 
         row = int(np.argmin(ratios))
         pivotes.append((row, col))
 
-        # pivoteo (normalización de fila y eliminación)
         pivote = tableau[row, col]
         tableau[row, :] = tableau[row, :] / pivote
 
@@ -139,10 +135,8 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             if i != row:
                 tableau[i, :] = tableau[i, :] - tableau[i, col] * tableau[row, :]
 
-        # guardar iteración
         iteraciones.append(tableau.copy())
 
-    # Si detectamos no acotada o ciclica, preparamos la salida correspondiente
     if no_acotada:
         iteraciones_nativas = []
         for tab in iteraciones:
@@ -183,7 +177,6 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             "ciclica": True
         }
 
-    # Extraer solución básica para las columnas de variables expandidas
     x_exp = np.zeros(n_exp, dtype=float)
     basic_cols = []
     for j in range(n_exp):
@@ -198,7 +191,6 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
         else:
             x_exp[j] = 0.0
 
-    # Reconstruir variables originales (convertir a floats nativos)
     x_orig = []
     idx = 0
     for neg in permitir_neg:
@@ -212,8 +204,11 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             idx += 1
 
     valor_optimo = float(tableau[-1, -1])
+    
+    # Si era minimización, ajustamos el signo
+    if tipo == "min":
+        valor_optimo = -valor_optimo
 
-    # Detectar degeneración: si alguna variable básica tiene valor 0
     degenerada = False
     for j in basic_cols:
         col_vec = tableau[:, j]
@@ -226,7 +221,6 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
                 degenerada = True
                 break
 
-    # Detectar múltiples óptimos: columna no básica (entre variables expandidas) con reduced cost ~ 0
     multiple_optima = False
     last_row = tableau[-1, :-1]
     for j in range(n_exp):
@@ -234,22 +228,20 @@ def simplex(coef_obj, restricciones, permitir_neg, tol=1e-9, max_iters=5000):
             multiple_optima = True
             break
 
-    # Convertir iteraciones a listas de floats nativos
     iteraciones_nativas = []
     for tab in iteraciones:
         iteraciones_nativas.append([[float(cell) for cell in row] for row in tab.tolist()])
 
     pivotes_nativos = [(int(r), int(c)) for (r, c) in pivotes]
 
-    # Determinar tipo final
-    tipo = "Óptima única"
+    tipo_final = "Óptima única"
     if multiple_optima:
-        tipo = "Múltiples óptimos"
-    if degenerada and tipo == "Óptima única":
-        tipo = "Óptima degenerada"
+        tipo_final = "Múltiples óptimos"
+    if degenerada and tipo_final == "Óptima única":
+        tipo_final = "Óptima degenerada"
 
     return {
-        "tipo": tipo,
+        "tipo": tipo_final,
         "iteraciones": iteraciones_nativas,
         "pivotes": pivotes_nativos,
         "optimo": [float(x) for x in x_orig],

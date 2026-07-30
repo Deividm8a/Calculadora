@@ -1,6 +1,10 @@
-// frontend/app.js - versión actualizada
+// ===============================
+// VARIABLES GLOBALES
+// ===============================
 let numVars = 0;
 let numRestricciones = 0;
+let numVarsDF = 0;
+let numRestriccionesDF = 0;
 
 // ===============================
 // SELECCIONAR MÉTODO
@@ -43,15 +47,21 @@ function cambiarMetodo(metodo) {
             <button class="principal" onclick="resolver('grafico')">Resolver</button>
         `;
         numRestricciones = 0;
-        agregarRestriccionGrafico(); // una por defecto
+        agregarRestriccionGrafico();
     } else if (metodo === "simplex") {
         cont.innerHTML = `
             <section class="card">
                 <h2>Función Objetivo (Simplex)</h2>
+                <div class="row" style="margin-bottom: 10px;">
+                    <select id="simplex-tipo" onchange="actualizarFOSimplex()">
+                        <option value="max">Maximizar</option>
+                        <option value="min">Minimizar</option>
+                    </select>
+                </div>
                 <div id="fo-vars" class="row"></div>
                 <button class="peligro" onclick="agregarVariable()">Agregar variable</button>
                 <button id="btn-elim-var" class="peligro" onclick="eliminarVariable()" style="display:none;">Eliminar variable</button>
-                <p id="fo-preview" class="fo-preview">Z = 0</p>
+                <p id="fo-preview" class="fo-preview">Maximizar: Z = 0</p>
             </section>
 
             <section class="card">
@@ -66,38 +76,38 @@ function cambiarMetodo(metodo) {
         numVars = 0;
         numRestricciones = 0;
         agregarVariable();
-        agregarVariable();      // 2 variables por defecto
-        agregarRestriccionSimplex(); // 1 restricción por defecto
+        agregarVariable();
+        agregarRestriccionSimplex();
     } else if (metodo === "dosfases") {
         cont.innerHTML = `
-        <section class="card">
-            <h2>Función Objetivo (Dos Fases)</h2>
-            <div class="row">
-                <select id="df-tipo" onchange="actualizarFODF()">
-                    <option value="min">Minimizar</option>
-                    <option value="max">Maximizar</option>
-                </select>
-            </div>
-            <div id="df-fo-vars" class="row"></div>
-            <button class="peligro" onclick="agregarVariableDF()">Agregar variable</button>
-            <button id="btn-elim-var-df" class="peligro" onclick="eliminarVariableDF()" style="display:none;">Eliminar variable</button>
-            <p id="df-fo-preview" class="fo-preview">Z = 0</p>
-        </section>
+            <section class="card">
+                <h2>Función Objetivo (Dos Fases)</h2>
+                <div class="row">
+                    <select id="df-tipo" onchange="actualizarFODF()">
+                        <option value="min">Minimizar</option>
+                        <option value="max">Maximizar</option>
+                    </select>
+                </div>
+                <div id="df-fo-vars" class="row"></div>
+                <button class="peligro" onclick="agregarVariableDF()">Agregar variable</button>
+                <button id="btn-elim-var-df" class="peligro" onclick="eliminarVariableDF()" style="display:none;">Eliminar variable</button>
+                <p id="df-fo-preview" class="fo-preview">Minimizar: Z = 0</p>
+            </section>
 
-        <section class="card">
-            <h2>Restricciones</h2>
-            <div id="df-restricciones"></div>
-            <button class="peligro" onclick="agregarRestriccionDF()">Agregar restricción</button>
-            <button id="btn-elim-rest-df" class="peligro" onclick="eliminarUltimaRestriccionDF()" style="display:none;">Eliminar última restricción</button>
-        </section>
+            <section class="card">
+                <h2>Restricciones</h2>
+                <div id="df-restricciones"></div>
+                <button class="peligro" onclick="agregarRestriccionDF()">Agregar restricción</button>
+                <button id="btn-elim-rest-df" class="peligro" onclick="eliminarUltimaRestriccionDF()" style="display:none;">Eliminar última restricción</button>
+            </section>
 
-        <button class="principal" onclick="resolver('dosfases')">Resolver</button>
-    `;
+            <button class="principal" onclick="resolver('dosfases')">Resolver</button>
+        `;
         numVarsDF = 0;
         numRestriccionesDF = 0;
         agregarVariableDF();
-        agregarVariableDF();       // 2 variables por defecto
-        agregarRestriccionDF();    // 1 restricción por defecto
+        agregarVariableDF();
+        agregarRestriccionDF();
     }
 }
 
@@ -151,9 +161,9 @@ function actualizarRestriccionGrafico(elem) {
         `${a1}X + ${a2}Y ${signo} ${b}`;
 }
 
-// -----------------------------
-// Añadir variable (sin checkbox)
-// -----------------------------
+// ===============================
+// SIMPLEX - VARIABLES
+// ===============================
 function agregarVariable() {
     numVars++;
 
@@ -169,41 +179,34 @@ function agregarVariable() {
 
     cont.appendChild(div);
 
-    // sincroniza todas las restricciones existentes para incluir la nueva variable
     sincronizarRestriccionesConVars();
     actualizarFOSimplex();
     actualizarBotonEliminarVariable();
 }
 
-// -----------------------------
-// Eliminar variable (sin checkbox)
-// -----------------------------
 function eliminarVariable() {
     const cont = document.getElementById("fo-vars");
     if (cont.lastElementChild && numVars > 2) {
         cont.removeChild(cont.lastElementChild);
         numVars = Math.max(0, numVars - 1);
 
-        // sincroniza restricciones para quitar el coeficiente correspondiente
         sincronizarRestriccionesConVars();
         actualizarFOSimplex();
         actualizarBotonEliminarVariable();
     }
 }
 
-// -----------------------------
-// Actualizar función objetivo (sin checkbox)
-// -----------------------------
 function actualizarFOSimplex() {
     const vars = document.querySelectorAll(".c-var");
+    const tipoSel = document.getElementById("simplex-tipo");
+    const tipo = tipoSel && tipoSel.value === "max" ? "Maximizar" : "Minimizar";
 
     if (vars.length === 0) {
-        document.getElementById("fo-preview").innerHTML = "Z = 0";
+        document.getElementById("fo-preview").innerHTML = `${tipo}: Z = 0`;
         return;
     }
 
-    // Mostrar coeficientes tal como los escribe el usuario (incluyendo negativos)
-    let compacta = "Z = ";
+    let compacta = `${tipo}: Z = `;
     vars.forEach((v, i) => {
         let valRaw = v.value;
         let val = (valRaw === "" || valRaw === null || typeof valRaw === "undefined") ? 0 : Number(valRaw);
@@ -233,7 +236,7 @@ function actualizarBotonEliminarVariable() {
 }
 
 // ===============================
-// RESTRICCIONES SIMPLEX (N VARS)
+// SIMPLEX - RESTRICCIONES
 // ===============================
 function agregarRestriccionSimplex() {
     if (numVars === 0) return;
@@ -281,7 +284,6 @@ function actualizarRestriccionSimplex(elem) {
 
     let texto = "";
     coef.forEach((c, i) => {
-        // mostrar coeficientes negativos correctamente
         if (c === 0) {
             texto += `0X${i + 1}`;
         } else {
@@ -301,7 +303,7 @@ function actualizarRestriccionSimplex(elem) {
 }
 
 // ===============================
-// ELIMINAR ÚLTIMA RESTRICCIÓN
+// ELIMINAR ÚLTIMA RESTRICCIÓN (GENERAL)
 // ===============================
 function eliminarUltimaRestriccion() {
     const cont = document.getElementById("restricciones");
@@ -327,12 +329,10 @@ function sincronizarRestriccionesConVars() {
         const select = fila.querySelector(".r-signo");
         if (!select) continue;
 
-        // eliminar todos los nodos anteriores al select
         while (fila.firstChild && fila.firstChild !== select) {
             fila.removeChild(fila.firstChild);
         }
 
-        // re-agregar inputs según numVars
         for (let i = 1; i <= numVars; i++) {
             const input = document.createElement("input");
             input.className = "r-a";
@@ -354,7 +354,6 @@ function sincronizarRestriccionesConVars() {
             if (i < numVars) fila.insertBefore(plus, select);
         }
 
-        // actualizar preview
         const firstInput = fila.querySelector(".r-a");
         if (firstInput) actualizarRestriccionSimplex(firstInput);
     }
@@ -382,7 +381,7 @@ function obtenerDatosGrafico() {
 }
 
 // ===============================
-// OBTENER DATOS SIMPLEX
+// OBTENER DATOS SIMPLEX (con tipo)
 // ===============================
 function obtenerDatosSimplex() {
     const coef = [...document.querySelectorAll(".c-var")].map(x => {
@@ -403,8 +402,14 @@ function obtenerDatosSimplex() {
         restricciones.push([...a, signo, b]);
     }
 
-    // No enviamos permitirNeg
-    return { coef_obj: coef, restricciones };
+    const tipoSel = document.getElementById("simplex-tipo");
+    const tipo = tipoSel ? tipoSel.value : "max";
+
+    return { 
+        coef_obj: coef, 
+        restricciones,
+        tipo: tipo
+    };
 }
 
 // ===============================
@@ -504,7 +509,6 @@ function decimalAFraccion(valor, tol = 1e-6, maxDen = 10000) {
         return `${signo}${entero}`;
     }
 
-    // Algoritmo de fracciones continuas para aproximar x = num/den
     let h1 = 1, h0 = 0, k1 = 0, k0 = 1;
     let b = x;
     let a;
@@ -541,7 +545,6 @@ function mostrarTablaSimplex(data) {
         html += `<p><strong>Iteración ${idx + 1}</strong></p>`;
         html += `<table>`;
 
-        // Cabecera con nombres de columnas (si existen)
         if (colNames.length > 0) {
             html += "<tr>";
             colNames.forEach(name => {
@@ -556,7 +559,6 @@ function mostrarTablaSimplex(data) {
             html += "<tr>";
             row.forEach((v, c) => {
                 const esPivote = pivote && pivote[0] === r && pivote[1] === c;
-                // formateo: si es número lo mostramos con 2 decimales
                 const cellText = (typeof v === "number") ? decimalAFraccion(v) : v;
                 html += `<td class="${esPivote ? "pivote" : ""}">${cellText}</td>`;
             });
@@ -568,7 +570,6 @@ function mostrarTablaSimplex(data) {
 
     document.getElementById("tablaResultados").innerHTML = html;
 }
-
 
 // ===============================
 // ZOOM EN EL GRÁFICO
@@ -600,7 +601,7 @@ function toggleDarkMode() {
 }
 
 // ===============================
-// DOS FASES: VARIABLES
+// DOS FASES - VARIABLES
 // ===============================
 function agregarVariableDF() {
     numVarsDF++;
@@ -663,7 +664,7 @@ function actualizarBotonEliminarVariableDF() {
 }
 
 // ===============================
-// DOS FASES: RESTRICCIONES (soporta <=, >=, =)
+// DOS FASES - RESTRICCIONES
 // ===============================
 function agregarRestriccionDF() {
     if (numVarsDF === 0) return;
@@ -722,7 +723,6 @@ function actualizarRestriccionDF(elem) {
     div.querySelector(".restriccion-preview").innerHTML = `${texto} ${signo} ${b}`;
 }
 
-// Mantiene sincronizado el número de coeficientes de cada restricción con numVarsDF
 function sincronizarRestriccionesDF() {
     const filas = document.getElementById("df-restricciones").children;
     for (const fila of filas) {
@@ -764,7 +764,7 @@ function sincronizarRestriccionesDF() {
 }
 
 // ===============================
-// DOS FASES: OBTENER DATOS
+// DOS FASES - OBTENER DATOS
 // ===============================
 function obtenerDatosDF() {
     const coef = [...document.querySelectorAll(".df-c-var")].map(x => Number(x.value) || 0);
@@ -782,7 +782,7 @@ function obtenerDatosDF() {
 }
 
 // ===============================
-// DOS FASES: RESOLVER
+// DOS FASES - RESOLVER
 // ===============================
 async function resolverDosFases() {
     const datos = obtenerDatosDF();
@@ -827,7 +827,6 @@ function mostrarTablaDosFases(data) {
                 h += "</tr>";
             });
 
-            // Fila del objetivo (W en Fase 1, Z en Fase 2)
             const filaObj = (filasObjetivo && filasObjetivo[idx]) || null;
             if (filaObj) {
                 h += `<tr class="fila-objetivo"><td><strong>${etiquetaObjetivo}</strong></td>`;
