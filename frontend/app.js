@@ -255,11 +255,10 @@ function agregarRestriccionSimplex() {
         `;
     }
 
+    // SOLO <= para Simplex (el método Simplex estándar solo soporta <=)
     html += `
         <select class="r-signo" onchange="actualizarRestriccionSimplex(this)">
             <option value="<=">≤</option>
-            <option value=">=">≥</option>
-            <option value="=">=</option>
         </select>
         <input class="r-b" type="number" placeholder="b" oninput="actualizarRestriccionSimplex(this)">
         <p class="restriccion-preview"></p>

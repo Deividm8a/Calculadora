@@ -3,8 +3,6 @@ import numpy as np
 def expandir_problema(coef_obj, restricciones, permitir_neg):
     """
     Expande el problema original para manejar variables que pueden ser negativas.
-    Si permitir_neg[i] es True, la variable Xi se representa como Xi⁺ - Xi⁻.
-    Devuelve A_exp (m x n_exp), b (m,), c_exp (n_exp,).
     """
     n = len(coef_obj)
     m = len(restricciones)
@@ -13,8 +11,24 @@ def expandir_problema(coef_obj, restricciones, permitir_neg):
     b = []
     for r in restricciones:
         *a, signo, bi = r
-        if signo != "<=":
-            raise ValueError("Solo se soportan restricciones <= en esta versión.")
+        # Ahora soportamos <=, >=, = convirtiendo a <=
+        if signo == ">=":
+            a = [-x for x in a]
+            bi = -bi
+            signo = "<="
+        elif signo == "=":
+            # Para igualdad, añadimos dos restricciones: <= y >=
+            # pero Simplex solo maneja <=, así que lo convertimos
+            a1 = [x for x in a]
+            a2 = [-x for x in a]
+            A_exp.append(a1)
+            b.append(bi)
+            A_exp.append(a2)
+            b.append(-bi)
+            continue
+        elif signo != "<=":
+            raise ValueError(f"Solo se soportan restricciones <= en esta versión. Signo: {signo}")
+        
         fila = []
         for i in range(n):
             ai = a[i]
@@ -41,14 +55,6 @@ def expandir_problema(coef_obj, restricciones, permitir_neg):
 def simplex(coef_obj, restricciones, permitir_neg, tipo="max", tol=1e-9, max_iters=5000):
     """
     Resuelve un problema de Programación Lineal con el método Simplex.
-    
-    Parámetros:
-    - coef_obj: lista de coeficientes de la función objetivo
-    - restricciones: lista de restricciones [a1, a2, ..., signo, b]
-    - permitir_neg: lista de booleanos indicando si la variable puede ser negativa
-    - tipo: "max" o "min" (por defecto "max")
-    - tol: tolerancia para valores cercanos a cero
-    - max_iters: máximo de iteraciones
     """
     if len(coef_obj) != len(permitir_neg):
         raise ValueError("La longitud de coef_obj y permitir_neg debe coincidir.")
