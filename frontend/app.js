@@ -421,12 +421,12 @@ function resolver(metodo) {
 }
 
 // ===============================
-// MÉTODO GRÁFICO
+// MÉTODO GRÁFICO - CORREGIDO (URL relativa)
 // ===============================
 async function resolverGrafico() {
     const datos = obtenerDatosGrafico();
 
-    const res = await fetch("http://127.0.0.1:5000/resolver_grafico", {
+    const res = await fetch("/resolver_grafico", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos)
@@ -469,12 +469,12 @@ function mostrarTablaGrafico(vertices, z) {
 }
 
 // ===============================
-// MÉTODO SIMPLEX
+// MÉTODO SIMPLEX - CORREGIDO (URL relativa)
 // ===============================
 async function resolverSimplex() {
     const datos = obtenerDatosSimplex();
 
-    const res = await fetch("http://127.0.0.1:5000/resolver_simplex", {
+    const res = await fetch("/resolver_simplex", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos)
@@ -781,12 +781,12 @@ function obtenerDatosDF() {
 }
 
 // ===============================
-// DOS FASES - RESOLVER
+// DOS FASES - RESOLVER - CORREGIDO (URL relativa)
 // ===============================
 async function resolverDosFases() {
     const datos = obtenerDatosDF();
 
-    const res = await fetch("http://127.0.0.1:5000/resolver_dosfases", {
+    const res = await fetch("/resolver_dosfases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos)
