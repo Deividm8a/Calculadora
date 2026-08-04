@@ -75,9 +75,13 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
     cost1[n + n_slack + n_surplus:] = 1.0
 
     # --- Vector de costo para Fase 2 (objetivo original) ---
-    signo_max = -1.0 if tipo == "max" else 1.0
+    # CORRECCIÓN: Para maximizar, los coeficientes van con signo positivo
+    # Para minimizar, van con signo negativo (porque el simplex minimiza)
     cost2 = np.zeros(n_total)
-    cost2[:n] = np.array(coef_obj, dtype=float) * signo_max
+    if tipo == "max":
+        cost2[:n] = np.array(coef_obj, dtype=float)   # Coeficientes originales (positivos)
+    else:
+        cost2[:n] = -np.array(coef_obj, dtype=float)  # Negativos para minimizar
 
     tiene_fase1 = n_artificial > 0
 
@@ -117,15 +121,13 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
     }
 
     # ============================
-    # FUNCIÓN CORREGIDA para ejecutar Simplex
+    # FUNCIÓN PARA EJECUTAR SIMPLEX
     # ============================
     def correr_simplex(tableau, obj_row, basis_, nombres_, es_fase1=False):
         """Itera el método Simplex."""
         iteraciones = [tableau.copy()]
         
-        # CORRECCIÓN: Para visualización, invertir signos de la fila objetivo en Fase 1
         if es_fase1:
-            # La fila W se muestra con signos invertidos para que sea más legible
             fila_mostrar = -obj_row.copy()
         else:
             fila_mostrar = obj_row.copy()
@@ -167,7 +169,6 @@ def dos_fases(coef_obj, restricciones, tipo="min", tol=1e-9, max_iters=200):
             basis_[row] = col
             iteraciones.append(tableau.copy())
             
-            # CORRECCIÓN: Para visualización, invertir signos en Fase 1
             if es_fase1:
                 fila_mostrar = -obj_row.copy()
             else:
